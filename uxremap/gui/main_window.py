@@ -34,6 +34,12 @@ QT_KEY_FALLBACK = {Qt.Key_Space: "KEY_SPACE", Qt.Key_Return: "KEY_ENTER", Qt.Key
 _RX_META = set("\\.+*?()|[]{}^$#&-~")
 
 
+# Window classes that many games share, so the class alone cannot tell one game from another:
+# every game inside gamescope reports 'gamescope', and Proton names the window of every game it runs
+# without a Steam app id (Heroic, Lutris, a launcher's own entry) 'steam_app_default'.
+SHARED_CLASSES = {"gamescope", "steam_app_default"}
+
+
 def title_pattern(title: str) -> str:
     """A window title as an exact xremap regex: '/^Halo: Campaign Evolved$/'. Escapes only what is special to
     both Rust's regex (xremap) and Python's (the seen light), so it stays readable."""
@@ -456,8 +462,8 @@ class MainWindow(QMainWindow):
         if chosen is None:
             return
         cap, cls = chosen.data()
-        if cls == "gamescope" and cap:
-            self.match.setCurrentIndex(1)                    # every gamescope game reports class 'gamescope'
+        if cls in SHARED_CLASSES and cap:
+            self.match.setCurrentIndex(1)                    # a class many games share: match this game's title instead
             self.target.setText(title_pattern(cap))           # the whole title, so a browser tab about the game never matches
         else:
             self.match.setCurrentIndex(0)

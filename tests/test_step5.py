@@ -348,6 +348,24 @@ class WindowExtras(unittest.TestCase):
         self.assertFalse(W.value_matches(p.target.values[0], "Halo: Campaign Evolved controls"),
                          "a browser tab about the game is not the game")
 
+    def test_picking_a_proton_window_without_a_steam_id_matches_its_title(self):
+        from uxremap.gui import windows as W
+        p = self.win.add_profile("SC Blacklist")
+        self.win.windows = W.parse_journal(
+            "xremap[1]: active window: caption: 'Shadows of Doubt', class: 'steam_app_default'\n"
+            "xremap[1]: active window: caption: 'Blacklist', class: 'steam_app_default'\n")
+        class Menu:                                            # stands in for the pop-up: choose the Blacklist window
+            def __init__(self, *a): self.acts = []
+            def addAction(self, label):
+                from PySide6.QtGui import QAction
+                act = QAction(label); self.acts.append(act); return act
+            def exec(self, *a): return next(x for x in self.acts if x.text().endswith("Blacklist"))
+        self.patch(MW, "QMenu", Menu)
+        self.win.pick_window()
+        self.assertEqual((p.target.match, p.target.values), ("title", ["/^Blacklist$/"]))
+        self.assertFalse(W.value_matches(p.target.values[0], "Shadows of Doubt"),
+                         "another Proton game with the same class is not this game")
+
     def test_save_says_which_profiles_are_off(self):
         self.s.project.games[0].enabled = False                # Crysis: has buttons, switched off
         self.win._changed()
