@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in UXremap does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        UXremap is a hobby project, maintained as time permits. Bug reports are welcome; replies may take a while.
+
+        **Before you paste anything from a terminal,** check it for your home folder's name, your user name and other personal details, and replace them (for example with `~` or `me`).
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution
+      placeholder: "for example: Fedora 43, Arch, Ubuntu 26.04"
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop
+      placeholder: "for example: KDE Plasma 6 on Wayland, GNOME on X11"
+    validations:
+      required: true
+  - type: input
+    id: xremap
+    attributes:
+      label: xremap version
+      description: The output of `xremap --version`.
+      placeholder: "for example: xremap 0.15.15"
+    validations:
+      required: true
+  - type: input
+    id: mouse
+    attributes:
+      label: Mouse
+      placeholder: "for example: Logitech G604"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Any message UXremap showed helps.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: How xremap is set up (optional)
+      description: |
+        The output of `python3 -m uxremap check-setup`, run from UXremap's folder. It only reads.
+        It shows file paths, so check it for your home folder's name first.
+      render: text
+    validations:
+      required: false

@@ -1,0 +1,171 @@
+{
+  "revision": 1,
+  "id": "g604",
+  "name": "Logitech G604",
+  "provisional": true,
+  "_note": "The layout shipped with UXremap, seen from above. Every signal here was heard by Learn on a G604 or read from its config: index front = F18, index rear = F17; tilt left = BTN_FORWARD (button 6), tilt right = BTN_BACK (button 7); the six thumb buttons are three rows (front, middle, rear) of two (top, bottom), each row one dot: top = F16, F15, F14; bottom = BTN_EXTRA (Forward), BTN_SIDE (Back), F13. These are what that mouse's onboard profile sent; another G604 may send others, which is what Learn is for. The user's own copy in ~/.config/uxremap/devices/g604/ wins over this one.",
+  "usb": [
+    "046d:4085",
+    "046d:b024"
+  ],
+  "picture": "",
+  "controls": [
+    {
+      "id": "left",
+      "name": "Left click",
+      "signal": "BTN_LEFT",
+      "core": true,
+      "x": 0.47,
+      "y": 0.22
+    },
+    {
+      "id": "right",
+      "name": "Right click",
+      "signal": "BTN_RIGHT",
+      "core": true,
+      "x": 0.84,
+      "y": 0.22
+    },
+    {
+      "id": "wheel",
+      "name": "Wheel click",
+      "signal": "BTN_MIDDLE",
+      "core": true,
+      "x": 0.655,
+      "y": 0.22
+    },
+    {
+      "id": "wheel_up",
+      "name": "Wheel up",
+      "signal": "XUPSCROLL",
+      "core": true,
+      "x": 0.655,
+      "y": 0.1
+    },
+    {
+      "id": "wheel_down",
+      "name": "Wheel down",
+      "signal": "XDOWNSCROLL",
+      "core": true,
+      "x": 0.655,
+      "y": 0.34
+    },
+    {
+      "id": "tilt_left",
+      "name": "Tilt left",
+      "signal": "BTN_FORWARD",
+      "x": 0.6,
+      "y": 0.22
+    },
+    {
+      "id": "tilt_right",
+      "name": "Tilt right",
+      "signal": "BTN_BACK",
+      "x": 0.71,
+      "y": 0.22
+    },
+    {
+      "id": "f18",
+      "name": "Index front",
+      "signal": "KEY_F18",
+      "x": 0.17,
+      "y": 0.14
+    },
+    {
+      "id": "f17",
+      "name": "Index rear",
+      "signal": "KEY_F17",
+      "x": 0.17,
+      "y": 0.26
+    },
+    {
+      "id": "f16",
+      "name": "Front top",
+      "signal": "KEY_F16",
+      "x": 0.2075,
+      "y": 0.52,
+      "group": "thumb_front"
+    },
+    {
+      "id": "thumb_front_bottom",
+      "name": "Front bottom",
+      "signal": "BTN_EXTRA",
+      "x": 0.2075,
+      "y": 0.52,
+      "group": "thumb_front"
+    },
+    {
+      "id": "f15",
+      "name": "Middle top",
+      "signal": "KEY_F15",
+      "x": 0.2075,
+      "y": 0.63,
+      "group": "thumb_middle"
+    },
+    {
+      "id": "thumb_middle_bottom",
+      "name": "Middle bottom",
+      "signal": "BTN_SIDE",
+      "x": 0.2075,
+      "y": 0.63,
+      "group": "thumb_middle"
+    },
+    {
+      "id": "f14",
+      "name": "Rear top",
+      "signal": "KEY_F14",
+      "x": 0.2075,
+      "y": 0.74,
+      "group": "thumb_rear"
+    },
+    {
+      "id": "f13",
+      "name": "Rear bottom",
+      "signal": "KEY_F13",
+      "x": 0.2075,
+      "y": 0.74,
+      "group": "thumb_rear"
+    }
+  ],
+  "game_defaults": {
+    "KEY_F16": {
+      "type": "key",
+      "keys": "KEY_1"
+    },
+    "KEY_F15": {
+      "type": "key",
+      "keys": "KEY_2"
+    },
+    "KEY_F14": {
+      "type": "key",
+      "keys": "KEY_3"
+    },
+    "BTN_EXTRA": {
+      "type": "key",
+      "keys": "BTN_EXTRA"
+    },
+    "BTN_SIDE": {
+      "type": "key",
+      "keys": "BTN_SIDE"
+    },
+    "KEY_F13": {
+      "type": "key",
+      "keys": "KEY_4"
+    },
+    "KEY_F18": {
+      "type": "key",
+      "keys": "Super-d"
+    },
+    "KEY_F17": {
+      "type": "none"
+    },
+    "BTN_FORWARD": {
+      "type": "key",
+      "keys": "BTN_FORWARD"
+    },
+    "BTN_BACK": {
+      "type": "key",
+      "keys": "BTN_BACK"
+    }
+  }
+}

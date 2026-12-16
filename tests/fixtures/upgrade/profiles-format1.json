@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "device_id": "g604",
+  "profiles": [
+    {
+      "id": "space-game",
+      "name": "Space Game",
+      "kind": "game",
+      "enabled": true,
+      "target": {
+        "match": "class",
+        "values": [
+          "spacegame.exe",
+          "steam_app_100"
+        ]
+      },
+      "assignments": {
+        "KEY_F13": {
+          "type": "key",
+          "keys": "C-x"
+        },
+        "KEY_F14": {
+          "type": "sequence",
+          "sequence": [
+            "KEY_A",
+            "KEY_B"
+          ]
+        },
+        "BTN_LEFT": {
+          "type": "key",
+          "keys": "BTN_RIGHT",
+          "note": "swapped in this game"
+        }
+      },
+      "note": "made by format 1"
+    },
+    {
+      "id": "old-game",
+      "name": "Old Game",
+      "kind": "game",
+      "enabled": false,
+      "target": {
+        "match": "title",
+        "values": [
+          "An Old Game"
+        ]
+      },
+      "assignments": {
+        "KEY_F15": {
+          "type": "none"
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "kind": "desktop",
+      "enabled": true,
+      "target": null,
+      "assignments": {
+        "KEY_F16": {
+          "type": "launch",
+          "argv": [
+            "/usr/bin/true",
+            "--flag"
+          ]
+        }
+      },
+      "note": ""
+    },
+    {
+      "id": "defaults",
+      "name": "Defaults for new games",
+      "kind": "defaults",
+      "enabled": true,
+      "target": null,
+      "assignments": {
+        "KEY_F17": {
+          "type": "key",
+          "keys": "KEY_ESC"
+        }
+      },
+      "note": "What a new game profile starts with. Never written to xremap."
+    }
+  ],
+  "settings": {
+    "passthrough": true
+  },
+  "last_written_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+}

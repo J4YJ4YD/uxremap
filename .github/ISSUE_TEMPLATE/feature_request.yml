@@ -1,0 +1,22 @@
+name: Feature request
+description: Something you would like UXremap to do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        UXremap is a hobby project, maintained as time permits. Feature requests are welcome; replies may take a while.
+  - type: textarea
+    id: want
+    attributes:
+      label: What you want to do
+      description: Describe it as something you would do with your mouse or in UXremap's window.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What it would help with, and how you do it today, if at all.
+    validations:
+      required: true

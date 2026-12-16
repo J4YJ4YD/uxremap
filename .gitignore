@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# No mouse photos in this repository: a manufacturer's product photo is their image.
+# A picture chosen on the setup screen lives in ~/.config/uxremap/devices/<mouse>/.
+uxremap/devices/**/*.[pP][nN][gG]
+uxremap/devices/**/*.[jJ][pP][gG]
+uxremap/devices/**/*.[jJ][pP][eE][gG]
+uxremap/devices/**/*.[wW][eE][bB][pP]
+uxremap/devices/**/*.[bB][mM][pP]
+uxremap/devices/**/*.[gG][iI][fF]
+[pP]icture.*

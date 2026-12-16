@@ -1,0 +1,25 @@
+keymap:
+  - name: Default Desktop Profile (Fallback)
+    remap:
+      KEY_F13:
+        launch: ["/home/user/.local/bin/konsole-toggle.sh"]
+      KEY_F14:
+        launch: ["/home/user/.local/bin/kate-toggle.sh"] # Button 6: Kate
+      KEY_F15:
+        launch: ["/home/user/.local/bin/obsidian-toggle.sh"] # Button 7: Obsidian
+      KEY_F16:
+        launch: ["/home/user/.local/bin/firefox-toggle.sh"] # Button 8: Firefox
+      KEY_F17:
+        launch: ["/home/user/.local/bin/dolphin-toggle.sh"] # Button 9: Open Dolphin
+      KEY_F18: Super-d          # Button 10: Show Desktop
+
+  - name: Crysis Remastered
+    application:
+      only: [ "CRYSIS_PLACEHOLDER" ]
+    remap:
+      KEY_F13: KEY_M            # Button 3: Map
+      KEY_F14: KEY_3            # Button 6: Slot 3
+      KEY_F15: KEY_2            # Button 7: Slot 2
+      KEY_F16: KEY_1            # Button 8: Slot 1
+      KEY_F17: KEY_LEFTSHIFT    # Button 9: Sprint
+      KEY_F18: KEY_LEFTCTRL     # Button 10: Crouch
