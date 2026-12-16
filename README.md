@@ -6,6 +6,14 @@ UXremap edits xremap's configuration. It does not replace xremap: xremap still d
 
 A hobby project, maintained as time permits. Bug reports and feature requests are welcome; replies may take a while.
 
+![A game profile: the mouse drawing with each button's key beside it, the profile list on the left, the selected button's choices on the right](screenshots/game-profile.png)
+
+| If you already use xremap | Setting up the mouse |
+|---|---|
+| ![The first start for someone with their own xremap config: it shows the one small file UXremap adds, and how to undo it](screenshots/first-start.png) | ![The mouse setup screen: drag each dot onto its button; Learn listens for a real press](screenshots/setup-mouse.png) |
+
+*Pictures taken in UXremap's sandbox (made-up profiles, the plain mouse drawing UXremap ships).*
+
 ## Getting started
 
 1. **Get UXremap and what it needs.** Download or clone this folder, then install Python's PySide6 and PyYAML: `pip install -r requirements.txt`, or your distribution's packages (on Arch: `pyside6`, `python-yaml`).

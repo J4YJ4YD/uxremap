@@ -2,7 +2,7 @@
 
 Each version says what changes for a setup that already uses UXremap or xremap, so an update never surprises you.
 
-## 0.1.0 (not released yet)
+## 0.1.0 (2026-12-16)
 
 The first public version.
 
