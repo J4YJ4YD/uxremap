@@ -159,6 +159,8 @@ def summary(text: str) -> str:
         data = yaml.safe_load(text) or {}
     except yaml.YAMLError:
         return "not readable"
+    if not isinstance(data, dict):
+        return "not readable"
     names, passthrough = [], False
     for e in data.get("keymap") or []:
         if isinstance(e, dict):
@@ -198,6 +200,13 @@ class BackupsDialog(QDialog):
         row.addWidget(close)
         lay.addLayout(row)
         self.resize(620, 560)
+        leftover = applier.leftover()
+        if leftover is not None:                    # a save that never finished: the config from before it comes first
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(applier.previous_path)))
+            item = QListWidgetItem(f"Before the unfinished save — written {when} — {summary(leftover)} "
+                                   "(the change after it was never kept)")
+            item.setData(Qt.UserRole, (0, leftover))
+            self.list.addItem(item)
         for n, path in applier.backups():
             with open(path, encoding="utf-8") as f:
                 body = f.read()

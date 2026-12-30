@@ -18,6 +18,8 @@ X_PSEUDO = re.compile(r"^X[A-Z_0-9]+$")
 def canonical_signal(name: str) -> str:
     """xremap accepts 'f13', 'KEY_F13', 'btn_left', 'xupscroll'. Store one spelling."""
     n = str(name).strip().upper()
+    if not n:
+        return ""                                   # not learned yet: stays empty, so problems() can say so
     if n.startswith(("KEY_", "BTN_")) or X_PSEUDO.match(n):
         return n
     return "KEY_" + n

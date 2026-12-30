@@ -78,7 +78,9 @@ def copy_aside(path: str, version: int) -> str:
 def open_profiles(path: str) -> Opened:
     with open(path, encoding="utf-8") as f:
         d = json.load(f)
-    version = d.get("version") if isinstance(d, dict) else None
+    if not isinstance(d, dict):
+        raise ValueError(f"{os.path.basename(path)} is not a set of profiles (not a JSON object)")
+    version = d.get("version")
     current = model.SCHEMA_VERSION
     if isinstance(version, int) and version > current:
         try:
@@ -91,9 +93,12 @@ def open_profiles(path: str) -> Opened:
         return Opened(project, read_only=f"Your profiles were made by a newer UXremap (format {version}; this one "
                                          f"reads format {current}). They are shown but never written here: update "
                                          "UXremap to change them.")
+    try:
+        project = Project.from_dict(d if version == current else upgrade_dict(d))   # in memory: nothing written yet
+    except (TypeError, AttributeError) as e:            # a field of the wrong kind: the start-up says it cannot read them
+        raise ValueError(f"{os.path.basename(path)} is damaged ({e})") from None
     if version == current:
-        return Opened(Project.from_dict(d))
-    project = Project.from_dict(upgrade_dict(d))         # in memory: a failed conversion changes nothing
+        return Opened(project)
     try:
         aside = copy_aside(path, version)
     except OSError as e:
@@ -108,4 +113,7 @@ def open_profiles(path: str) -> Opened:
 def peek_device_id(path: str) -> str:
     """Which mouse the profiles are for, without converting or judging the rest."""
     with open(path, encoding="utf-8") as f:
-        return json.load(f)["device_id"]
+        d = json.load(f)
+    if not isinstance(d, dict) or not isinstance(d.get("device_id"), str):
+        raise ValueError(f"{os.path.basename(path)} does not say which mouse it is for")
+    return d["device_id"]

@@ -94,6 +94,12 @@ def classify(f: Facts, our_config: str = OUR_CONFIG) -> SetupState:
         st.why.append(f"the service {f.unit} has {len(base_lines)} start lines; UXremap needs exactly one")
         return st
     st.base_line = base_lines[0]
+    try:
+        dropin.args_of(st.base_line)
+    except dropin.CannotShare as e:                 # systemd will not run such a line either
+        st.case = OTHER_START
+        st.why.append(f"the start line of {f.unit} cannot be read: {e}")
+        return st
     st.configs = [expand(c) for c in dropin.configs_of(st.base_line)]
     if ours:
         st.dropin_path, st.built_from = ours[0][0], dropin.built_from(ours[0][1])

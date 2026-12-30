@@ -14,10 +14,11 @@ from PySide6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QInputDialog, 
 
 from ..model import DEFAULT_DATA_DIR, Control, Device, canonical_signal, save_device, shipped_device_path
 from . import learn as L
-from .capture import pretty
+from .capture import CODE_TO_NAME, pretty
 from .mouse_view import MouseView
 
 PICTURES = "Images (*.png *.jpg *.jpeg *.webp *.svg)"
+KNOWN_SIGNALS = set(L.MOUSE_SIGNALS) | set(L.BTN_NAMES.values()) | set(CODE_TO_NAME.values())
 
 
 class SetupDialog(QDialog):
@@ -213,7 +214,12 @@ class SetupDialog(QDialog):
         if c is None or c.core:
             return False
         s = self.ask_choose(c)
-        return self.set_signal(c, s) if s else False
+        if not s:
+            return False
+        if canonical_signal(s) not in KNOWN_SIGNALS:       # the list is editable: a typo must not become a signal
+            self.hint.setText(f"“{s}” is not a signal xremap knows. Pick one from the list.")
+            return False
+        return self.set_signal(c, s)
 
     def set_signal(self, c, signal):
         """Give a button the signal it really sends. If another button already has it, they trade places."""

@@ -2,6 +2,21 @@
 
 Each version says what changes for a setup that already uses UXremap or xremap, so an update never surprises you.
 
+## Unreleased
+
+Fixes from a full code review, each with a test.
+
+**What changes for your setup:** nothing on its own. Your profiles and config are read as before.
+
+- Save works when the config was broken by a hand edit, and a Save or Restore that stops with an error (xremap missing or not answering, a disk error) now says so instead of doing nothing.
+- A save cut off before you pressed Keep (UXremap closed, or the PC slept) is no longer lost: the next start says so, Backups… offers the config from before it first, and the next Save keeps the last config that worked as backup 1.
+- After Stop using UXremap…, Save stays off.
+- After a Save, Restore or Stop, the window reconnects to xremap's new device for showing pressed buttons.
+- With Pass-through on, a button added on the setup screen lights Save.
+- Pick window lists each game that shares Proton's or gamescope's window class by its title, not only the most recent one.
+- No crash on a start line with an unclosed quote, or on a damaged profiles file; each is reported instead.
+- Choose… accepts only names xremap knows, Stop is offered only when UXremap's own drop-in is there to take away, xremap's log is read only while the window is in front, and the "xremap was not found" message points at `--program`.
+
 ## 0.1.0 (2026-12-16)
 
 The first public version.

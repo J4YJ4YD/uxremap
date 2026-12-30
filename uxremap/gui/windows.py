@@ -6,6 +6,11 @@ import subprocess
 
 _LINE = re.compile(r"active window: caption: '(.*)', class: '(.*)'\s*$")
 
+# Window classes that many games share, so the class alone cannot tell one game from another:
+# every game inside gamescope reports 'gamescope', and Proton names the window of every game it runs
+# without a Steam app id (Heroic, Lutris, a launcher's own entry) 'steam_app_default'.
+SHARED_CLASSES = {"gamescope", "steam_app_default"}
+
 
 def parse_journal(text: str) -> list:
     """[(caption, class)] in the order xremap reported them."""
@@ -67,12 +72,15 @@ def live_profile(project, windows: list):
     return project.desktop
 
 
-def distinct_recent(windows: list, limit: int = 12) -> list:
-    """Most recently focused first, each window once: the list offered by 'Pick window'."""
+def distinct_recent(windows: list, limit: int = 12, by_title=SHARED_CLASSES) -> list:
+    """Most recently focused first, each window once: the list offered by 'Pick window'. One entry per class,
+    except for classes many games share (by_title), where each title is its own entry: every Heroic game
+    reports steam_app_default, and an earlier one must still be pickable."""
     out, have = [], set()
     for cap, cls in reversed(windows):
-        if cls and cls not in have:
-            have.add(cls)
+        key = (cls, cap) if cls in by_title else cls
+        if cls and key not in have:
+            have.add(key)
             out.append((cap, cls))
         if len(out) >= limit:
             break

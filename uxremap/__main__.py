@@ -92,9 +92,12 @@ def cmd_check_setup(args) -> int:
     dev = _device(args.device)
     nodes = nodes_for(dev.usb, read_devices())
     if st.base_line:
-        from .dropin import args_of
-        plan, why = mouse_plan(nodes, args_of(st.base_line))
-        print(f"mouse   : {plan}: {why}")
+        from .dropin import CannotShare, args_of
+        try:
+            plan, why = mouse_plan(nodes, args_of(st.base_line))
+            print(f"mouse   : {plan}: {why}")
+        except CannotShare as e:
+            print(f"mouse   : unknown: {e}")
     if st.case in (THEIRS, SHARED, SHARED_STALE):
         print(f"UXremap's own file would be: {OUR_CONFIG}")
         for path in st.configs:

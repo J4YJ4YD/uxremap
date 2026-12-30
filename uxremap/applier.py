@@ -121,6 +121,15 @@ class Applier:
         """A leftover 'previous' file means an earlier save never finished: the UI offers to put it back."""
         return os.path.exists(self.previous_path)
 
+    def leftover(self) -> Optional[str]:
+        """The config from before a save that never finished (UXremap closed during the Keep countdown, or
+        xremap would not come back), when it differs from the config in place now; else None."""
+        if not self.interrupted():
+            return None
+        with open(self.previous_path, encoding="utf-8") as f:
+            text = f.read()
+        return None if text == self.current_text() else text
+
     # ---- steps
     def _healthy(self, restarts_before: int) -> bool:
         return stays_up(self.service, restarts_before, self.settle)
@@ -196,11 +205,16 @@ class Applier:
             return Result(REJECTED, msg or "xremap would not load this config")
         # 2. nothing to do?
         current = self.current_text()
+        interrupted = self.interrupted()
         if current == new_text:
+            if interrupted and self.leftover() is None:          # an earlier unfinished save already put this back
+                os.remove(self.previous_path)
             return Result(UNCHANGED, "the config already says this")
-        # 3. keep the working config aside. No backup is rotated yet.
-        had_previous = current is not None
-        if had_previous:
+        # 3. keep the working config aside. No backup is rotated yet. A leftover from a save that never
+        #    finished is the last config proven to work, so it stays the one to go back to (and becomes
+        #    backup 1); the unproven config in place now is not copied over it.
+        had_previous = interrupted or current is not None
+        if current is not None and not interrupted:
             shutil.copy2(self.config_path, self.previous_path)
         # 4. write the new one and restart
         write_atomic(self.config_path, new_text)
@@ -229,4 +243,12 @@ class Applier:
             return Result(REJECTED, f"there is no backup {n}")
         with open(path, encoding="utf-8") as f:
             text = f.read()
+        return self.save(text, core_changed=core_changed, confirm=confirm, companion=companion)
+
+    def restore_leftover(self, core_changed: bool = False, confirm: Optional[Callable] = None,
+                         companion: Optional[str] = None) -> Result:
+        """Put back the config from before a save that never finished, through the same proven path."""
+        text = self.leftover()
+        if text is None:
+            return Result(REJECTED, "there is no unfinished save to undo")
         return self.save(text, core_changed=core_changed, confirm=confirm, companion=companion)

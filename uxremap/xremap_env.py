@@ -11,7 +11,8 @@ from typing import Optional
 USUAL_PLACES = ("/usr/bin/xremap", "/usr/local/bin/xremap", "~/.cargo/bin/xremap", "~/.local/bin/xremap")
 NOT_FOUND = ("xremap was not found. UXremap edits xremap's configuration; it does not replace xremap.\n"
              "Install the xremap build for your desktop (on Arch or CachyOS with KDE Plasma: the "
-             "AUR package xremap-kde-bin), or point UXremap at the program in Settings.")
+             "AUR package xremap-kde-bin). If it is installed somewhere unusual, start UXremap with "
+             "--program /path/to/xremap.")
 
 
 @dataclass

@@ -4,6 +4,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
+
+import yaml
 
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QHBoxLayout, QInputDialog,
@@ -12,6 +15,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
 
 from ..applier import REJECTED, RESTORE_FAILED, SAVED, UNCHANGED
 from ..data_version import NewerData
+from ..dropin import is_ours
 from ..model import Action, Profile, Target, apply_device_change, canonical_signal
 from . import windows as W
 from .capture import CODE_TO_NAME, KeyListener, name_from_scancode, pretty
@@ -20,7 +24,7 @@ from .learn import RawListener, default_nodes, short
 from .mouse_view import MouseView
 from .polish import Pulse, install_tooltip_wrapping
 from ..service_setup import made_by_uxremap, remove_service
-from ..setup_state import SetupState
+from ..setup_state import SetupState, dropin_path
 from ..sharing import Sharing
 from .setup_dialog import SetupDialog
 
@@ -34,10 +38,8 @@ QT_KEY_FALLBACK = {Qt.Key_Space: "KEY_SPACE", Qt.Key_Return: "KEY_ENTER", Qt.Key
 _RX_META = set("\\.+*?()|[]{}^$#&-~")
 
 
-# Window classes that many games share, so the class alone cannot tell one game from another:
-# every game inside gamescope reports 'gamescope', and Proton names the window of every game it runs
-# without a Steam app id (Heroic, Lutris, a launcher's own entry) 'steam_app_default'.
-SHARED_CLASSES = {"gamescope", "steam_app_default"}
+SHARED_CLASSES = W.SHARED_CLASSES     # classes many games share: a game is picked by its title instead
+SAVE_ERRORS = (OSError, subprocess.SubprocessError, yaml.YAMLError, ValueError)
 
 
 def title_pattern(title: str) -> str:
@@ -153,6 +155,9 @@ class MainWindow(QMainWindow):
             said.append(f"Your own config is loaded first: {n} rule{'s' if n != 1 else ''}, untouched.")
         if self.s.theirs_problem:
             said.append(f"Your own config could not be read: {self.s.theirs_problem}")
+        if self.s.applier.leftover() is not None:
+            said.append("An earlier save did not finish (UXremap closed before the change was kept), so xremap may "
+                        "be running a change you never kept. Backups… can put back the config from before it.")
         if self.s.hand_edited:
             said.append("The config was edited by hand since UXremap last saved it; Save will replace it "
                         "with UXremap's version.")
@@ -493,7 +498,12 @@ class MainWindow(QMainWindow):
                              "Start the game and click into it to check.")
 
     def refresh_live(self):
+        """Read the windows xremap has reported (the journal), then show what is live. Runs on the timer while
+        this window is in front, and when it comes to the front; an edit only redraws (_show_live)."""
         self.windows = W.seen_windows(self.s.env.unit) if self.s.env and self.s.env.unit else []
+        self._show_live()
+
+    def _show_live(self):
         self.live.setText("Live now: " + W.live_profile(self.s.project, self.windows).name)
         self._update_seen()
 
@@ -622,8 +632,21 @@ class MainWindow(QMainWindow):
 
     def changeEvent(self, event):
         if event.type() == QEvent.ActivationChange:
-            self._listen(self.isActiveWindow() and self.listener is None)
+            active = self.isActiveWindow()
+            self._listen(active and self.listener is None)
+            timer = getattr(self, "timer", None)        # not made yet while the window is being built
+            if timer is not None and active:            # the journal is read only while UXremap is in front
+                self.refresh_live()
+                timer.start(2000)
+            elif timer is not None:
+                timer.stop()
         super().changeEvent(event)
+
+    def _relisten(self):
+        """After xremap restarted (a Save, a Restore, Stop): its output device is a new one, so the button
+        listener is rebuilt; the old node is gone and the mouse is grabbed by xremap again."""
+        self._listen(False)
+        self._listen(self.isActiveWindow() and self.listener is None)
 
     def _listen(self, on: bool):
         """While this window is in front, a pressed button lights up in the picture."""
@@ -709,7 +732,9 @@ class MainWindow(QMainWindow):
         if dlg.exec() != QDialog.Accepted or dlg.chosen is None:
             return
         n = dlg.chosen
-        text = f"Put backup {n} back? The config in use now becomes backup 1."
+        which = "the config from before the unfinished save" if n == 0 else f"backup {n}"
+        text = f"Put {which} back? The config in use now becomes backup 1." if n else \
+            f"Put {which} back? The change that was never kept is dropped."
         if self.dirty:
             text += "\n\nYour unsaved changes here are dropped."
         if QMessageBox.question(self, "Restore a backup", text) != QMessageBox.Yes:
@@ -718,13 +743,19 @@ class MainWindow(QMainWindow):
         try:
             result = self.s.restore(n, lambda: KeepDialog(self).exec() == QDialog.Accepted)
         except NewerData as e:                              # checked before anything is touched
-            self.say(f"Backup {n} was not restored: its profiles were {e}. Nothing was changed.")
+            self.say(f"{which[:1].upper()}{which[1:]} was not restored: its profiles were {e}. Nothing was changed.")
             return None
         except ValueError as e:
-            self.say(f"Backup {n} was not restored: its profiles cannot be read ({e}). Nothing was changed.")
+            self.say(f"{which[:1].upper()}{which[1:]} was not restored: its profiles cannot be read ({e}). "
+                     "Nothing was changed.")
+            return None
+        except SAVE_ERRORS as e:
+            QMessageBox.warning(self, "Not restored", f"The restore stopped with an error, so xremap's config may "
+                                                      f"not have changed:\n\n{e}")
             return None
         finally:
             self.unsetCursor()
+            self._relisten()
         if result.ok:
             self.just_saved = False                         # a restored backup is not a Save
             self._show_dirty()
@@ -732,7 +763,7 @@ class MainWindow(QMainWindow):
             self.chk_pass.setChecked(self.s.passthrough)
             self.chk_pass.blockSignals(False)
             self._fill_profiles(select_id="desktop")
-            self.say(" ".join([f"Backup {n} is back in use." if result.status == SAVED else
+            self.say(" ".join([f"{which[:1].upper()}{which[1:]} is back in use." if result.status == SAVED else
                                "That backup is already in use."] + self.s.notes))
         elif result.status == REJECTED:
             QMessageBox.warning(self, "Not restored", "xremap would not accept that backup, so nothing was changed.\n\n"
@@ -756,11 +787,14 @@ class MainWindow(QMainWindow):
         self.mouse.set_device(device)
         if self.control(self.control_id) is None:
             self.control_id = None
+        self.s.read_theirs()                                # their rules, for the buttons as they are now
+        self.mouse.set_claims(self.s.claims())
+        self._profile_changed()
+        self._show_dirty()                                  # with Pass-through on, a new button changes the config too
         if said:
-            self._changed()
             self.say(" ".join(said) + " Save writes this to xremap's config.")
-        else:
-            self._profile_changed()
+        elif self.dirty and not self.s.read_only:
+            self.say("The new layout changes xremap's config (Pass-through lists every button). Save writes it.")
         return said
 
     # ------------------------------------------------------------------ saving
@@ -768,7 +802,7 @@ class MainWindow(QMainWindow):
         self._show_dirty()
         self.mouse.update()
         self.select_control(self.control_id)
-        self.refresh_live()
+        self._show_live()
 
     def has_changes(self) -> bool:
         """Is there anything Save would write? Compared with the files, so a change undone by hand counts as none."""
@@ -794,10 +828,10 @@ class MainWindow(QMainWindow):
         self.dirty = self.has_changes()
         if self.dirty:
             self.just_saved = False
-        if self.s.read_only:                                # data from a newer UXremap: never written here
+        if self.s.read_only or self.stopped:                # newer data, or UXremap was stopped: never written here
             self.btn_save.setText("Save")
             self.btn_save.setEnabled(False)
-            self.btn_save.setToolTip(self.s.read_only)
+            self.btn_save.setToolTip(self.s.read_only or "UXremap is stopped. Open it again to save changes.")
             self.pulse.off()
             self._save_look()
             return
@@ -826,6 +860,8 @@ class MainWindow(QMainWindow):
         return self.s.project.problems(self.s.device)
 
     def save(self, confirm=None):
+        if self.stopped or self.s.read_only:
+            return None
         bad = self.problems()
         if bad:
             QMessageBox.warning(self, "Cannot save yet", "\n".join(bad))
@@ -835,8 +871,13 @@ class MainWindow(QMainWindow):
         self.setCursor(Qt.WaitCursor)
         try:
             result = self.s.save(confirm or (lambda: KeepDialog(self).exec() == QDialog.Accepted))
+        except SAVE_ERRORS as e:                              # a hung or missing xremap, a disk error: say so, stay open
+            QMessageBox.warning(self, "Not saved", f"The save stopped with an error, so xremap's config may not have "
+                                                   f"changed:\n\n{e}")
+            return None
         finally:
             self.unsetCursor()
+            self._relisten()
         if result.status in (SAVED, UNCHANGED):
             self.just_saved = True
             self._show_dirty()
@@ -872,8 +913,11 @@ class MainWindow(QMainWindow):
         case = getattr(live, "case", None)
         if self.s.practice and not self.s.sandbox:
             why = "Not in practice mode: practice never changes how xremap runs."
-        elif case == "shared":
+        elif case == "shared" and self._our_dropin():
             self._stop = "dropin"
+        elif case == "shared":
+            why = ("UXremap's file is on your own xremap start line, not added by UXremap: take it off that line "
+                   "to stop.")
         elif case == "owned" and live.unit and made_by_uxremap(self._unit_text()):
             self._stop = "service"
         elif case == "other-start":
@@ -886,6 +930,14 @@ class MainWindow(QMainWindow):
                                          "set it up. UXremap's profiles are kept." if self._stop == "dropin" else
                                          "Stops and removes the background service UXremap made (the file goes "
                                          "to the Trash). xremap stays installed; UXremap's profiles are kept."))
+
+    def _our_dropin(self) -> bool:
+        """Is UXremap's own drop-in what adds its file to the service? (Not so when the person added it by hand.)"""
+        try:
+            with open(dropin_path(self.s.live.unit, self.s.live.unit_dir), encoding="utf-8") as f:
+                return is_ours(f.read())
+        except (OSError, TypeError):
+            return False
 
     def _unit_text(self) -> str:
         try:
@@ -914,6 +966,7 @@ class MainWindow(QMainWindow):
                 result = remove_service(live.service, unit_dir=live.unit_dir, trash_dir=live.trash_dir)
         finally:
             self.unsetCursor()
+            self._relisten()                                # xremap restarted (or stopped)
         if result.ok:
             self.stopped = True
             self.dirty = self.just_saved = False
@@ -942,7 +995,7 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event):
         if self.listener is not None:
             self.stop_assign()                              # gives the keyboard back before asking
-        if self.dirty and not self.s.read_only:
+        if self.dirty and not self.s.read_only and not self.stopped:
             answer = self._ask_save_on_close()
             if answer == "cancel":
                 event.ignore()

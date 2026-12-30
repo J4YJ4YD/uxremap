@@ -5,10 +5,11 @@ import atexit
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 from dataclasses import dataclass, field
 
-from ..applier import Applier, xremap_validator
+from ..applier import REJECTED, Applier, Result, xremap_validator
 from ..generator import PASSTHROUGH_NAME, generate, import_config, touches_core
 from .. import model
 from ..data_version import open_profiles, upgrade_dict
@@ -131,20 +132,33 @@ class Session:
 
     def restore(self, n, confirm):
         """Backup n becomes the live config again, and the profiles that made it come back with it.
-        A backup with no profiles beside it (one written by hand) is read like a first start."""
+        A backup with no profiles beside it (one written by hand) is read like a first start.
+        n = 0: the config from before a save that never finished; the profiles on disk made it, because
+        an unfinished save never writes its profiles."""
         if self.read_only:
             raise ReadOnly(self.read_only)
-        path = self.applier.backup_path(n)
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
-        kept = self.applier.companion_text(n)
-        kept_data = upgrade_dict(json.loads(kept)) if kept else None    # a newer one raises before anything is touched
+        if n == 0:
+            text = self.applier.leftover()
+            if text is None:
+                return Result(REJECTED, "there is no unfinished save to undo")
+            kept = self._profiles_text()
+        else:
+            with open(self.applier.backup_path(n), encoding="utf-8") as f:
+                text = f.read()
+            kept = self.applier.companion_text(n)
+        kept_project = None
+        if kept:                                    # read in full before anything is touched; a newer one raises
+            try:
+                kept_project = Project.from_dict(upgrade_dict(json.loads(kept)))
+            except (KeyError, TypeError, AttributeError) as e:
+                raise ValueError(f"the profiles file beside it is damaged ({e!r})") from None
         old = self.applier.current_text() or ""
-        result = self.applier.restore_backup(n, core_changed=touches_core(old, text, self.device), confirm=confirm,
-                                             companion=self._profiles_text())
+        how = self.applier.restore_leftover if n == 0 else lambda **kw: self.applier.restore_backup(n, **kw)
+        result = how(core_changed=touches_core(old, text, self.device), confirm=confirm,
+                     companion=self._profiles_text())
         if result.ok:
-            if kept:
-                project = Project.from_dict(kept_data)
+            if kept_project is not None:
+                project = kept_project
                 self.notes = []
             else:
                 project, self.notes = import_config(text, self.device)
@@ -229,7 +243,10 @@ def xremap_check(validate, config_path: str, program: str) -> list:
     """At each start: does this xremap still accept the config it runs from? Says so if not; changes nothing."""
     if not os.path.exists(config_path):
         return []
-    ok, why = validate(config_path)
+    try:
+        ok, why = validate(config_path)
+    except (OSError, subprocess.SubprocessError) as e:
+        return [f"UXremap could not ask xremap to check the config it runs from ({e}). UXremap changed nothing."]
     if ok:
         return []
     version = program_version(program)

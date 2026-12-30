@@ -133,9 +133,10 @@ def exec_starts(unit_texts: list) -> list:
 
 
 def configs_of(line: str) -> list:
-    """The config files on a start line: words after the xremap word that are not flags or flag values."""
-    words = args_of(line)
+    """The config files on a start line: words after the xremap word that are not flags or flag values.
+    [] for a line UXremap cannot read (no xremap word, a quote never closed)."""
     try:
+        words = args_of(line)
         at = xremap_word(line)
     except CannotShare:
         return []

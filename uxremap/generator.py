@@ -312,28 +312,43 @@ def _norm_action(value):
     return ("key", _norm_keys(value))
 
 
+def _blocks(data: dict, section: str) -> list:
+    """The blocks of a section that are mappings; anything else in a hand-edited file is skipped."""
+    v = data.get(section)
+    return [e for e in v if isinstance(e, dict)] if isinstance(v, list) else []
+
+
+def _gate(e: dict):
+    for key, kind in (("application", "class"), ("window", "title")):
+        if key in e:
+            g = e[key]
+            return kind, tuple(_as_list(g.get("only", []) if isinstance(g, dict) else g))
+    return None
+
+
+def _remap(e: dict) -> dict:
+    r = e.get("remap")
+    return r if isinstance(r, dict) else {}
+
+
 def effective_rules(text: str) -> dict:
     """What a config actually does: for each control, the ordered list of (gate, action) xremap would try.
 
     xremap takes the first block that matches a key, and an ungated block always matches, so nothing
     after it can fire for that key. Order between blocks only matters where they share a control.
-    Names, comments and spelling do not count.
+    Names, comments and spelling do not count. Raises yaml.YAMLError for text that is not YAML.
     """
     data = yaml.safe_load(text) or {}
+    if not isinstance(data, dict):
+        return {}
     rules, closed = {}, set()
-    for e in data.get("modmap") or []:                    # modmap acts before keymap: a held key comes first
-        gate = (("class", tuple(_as_list(e["application"].get("only", [])))) if "application" in e else
-                ("title", tuple(_as_list(e["window"].get("only", [])))) if "window" in e else None)
-        for raw_sig, value in (e.get("remap") or {}).items():
+    for e in _blocks(data, "modmap"):                     # modmap acts before keymap: a held key comes first
+        gate = _gate(e)
+        for raw_sig, value in _remap(e).items():
             rules.setdefault(canonical_signal(raw_sig), []).append((gate, ("hold", _norm_keys(value))))
-    for e in data.get("keymap") or []:
-        if "application" in e:
-            gate = ("class", tuple(_as_list(e["application"].get("only", []))))
-        elif "window" in e:
-            gate = ("title", tuple(_as_list(e["window"].get("only", []))))
-        else:
-            gate = None
-        for raw_sig, value in (e.get("remap") or {}).items():
+    for e in _blocks(data, "keymap"):
+        gate = _gate(e)
+        for raw_sig, value in _remap(e).items():
             sig = canonical_signal(raw_sig)
             if sig in closed:
                 continue
@@ -362,5 +377,9 @@ def touches_core(old_text: str, new_text: str, device: Device) -> bool:
     of tapping it is not a change here: it cannot lock anyone out."""
     core = device.core_signals()
     loose = lambda r: {s: [(g, ("key", a[1]) if a[0] == "hold" else a) for g, a in v] for s, v in r.items()}
-    old, new = loose(effective_rules(old_text)), loose(effective_rules(new_text))
+    try:
+        old_rules = effective_rules(old_text)
+    except yaml.YAMLError:          # a config broken by hand: any click or wheel rule in the new one counts as a change
+        old_rules = {}
+    old, new = loose(old_rules), loose(effective_rules(new_text))
     return any(old.get(s) != new.get(s) for s in core)
