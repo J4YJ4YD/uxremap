@@ -2,7 +2,7 @@
 
 Each version says what changes for a setup that already uses UXremap or xremap, so an update never surprises you.
 
-## Unreleased
+## 0.1.1 (2026-12-30)
 
 Fixes from a full code review, each with a test.
 
