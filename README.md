@@ -4,7 +4,7 @@ A window for editing [xremap](https://github.com/xremap/xremap)'s mouse buttons,
 
 UXremap edits xremap's configuration. It does not replace xremap: xremap still does the remapping.
 
-A hobby project, maintained as time permits. Bug reports and feature requests are welcome; replies may take a while.
+A hobby project, maintained as time permits. Bug reports and feature requests are welcome; replies may take a while. What's planned: [ROADMAP.md](ROADMAP.md).
 
 ![A game profile: the mouse drawing with each button's key beside it, the profile list on the left, the selected button's choices on the right](screenshots/game-profile.png)
 
